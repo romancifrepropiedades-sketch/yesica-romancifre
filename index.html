@@ -1206,6 +1206,10 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
   var MAIL_PEDIDOS = 'yesica@romancifre.com.ar';
   // Dirección de la aplicación web de Google Apps Script (agenda de visitas + recepción de pedidos).
   // Si está vacía, los pedidos van por FormSubmit y no se lee ningún calendario.
+  // Dirección del script de Google que lee la agenda (franjas ocupadas del calendario). Solo Magali la usa hoy.
+  var AGENDA_URL = '';
+  // Id del asesor: el panel de pedidos usa este dato para asignar el pedido y mandarle el mail.
+  var ASESOR_ID = 'yesica';
   var SCRIPT_URL = '';
   // FormSubmit no respondió en las pruebas: queda apagado. Los pedidos van por WhatsApp hasta conectar el script de Google.
   var USAR_FORMSUBMIT = false;
@@ -1216,7 +1220,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     if (!SCRIPT_URL) return Promise.resolve({ok: false, sinServicio: true});
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var corte = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 10000);
-    return fetch(SCRIPT_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({asunto: asunto, datos: datos}), signal: ctrl ? ctrl.signal : undefined})
+    return fetch(SCRIPT_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({asunto: asunto, datos: datos, asesor: ASESOR_ID}), signal: ctrl ? ctrl.signal : undefined})
       .then(function(r){ clearTimeout(corte); return r.json().catch(function(){ return {}; }).then(function(d){ return {ok: r.ok && d.ok === true}; }); })
       .catch(function(){ clearTimeout(corte); return {ok: false}; });
   };
@@ -1232,7 +1236,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       // Google Apps Script: texto plano para evitar la consulta previa de CORS.
       pedido = fetch(SCRIPT_URL, {
         method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
-        body: JSON.stringify({asunto: asunto, datos: datos}), signal: ctrl ? ctrl.signal : undefined
+        body: JSON.stringify({asunto: asunto, datos: datos, asesor: ASESOR_ID}), signal: ctrl ? ctrl.signal : undefined
       }).then(function(r){
         clearTimeout(corte);
         return r.json().catch(function(){ return {}; }).then(function(d){
@@ -1496,7 +1500,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     }
     // Agenda de Google Calendar a través del script: solo recibe franjas ocupadas (sin títulos ni detalles).
     function cargarAgendaGoogle(){
-      var url = SCRIPT_URL + (SCRIPT_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&t=' + Date.now();
+      var url = AGENDA_URL + (AGENDA_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&t=' + Date.now();
       fetch(url).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(d){
         if (!d || !d.ok || !d.ocupados) return;
         var nuevo = {};
@@ -1512,7 +1516,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       }).catch(function(){ /* si falla la lectura, se muestran todos los horarios y Yesica confirma igual */ });
     }
     function cargarOcupados(){
-      if (SCRIPT_URL) { cargarAgendaGoogle(); return; }
+      if (AGENDA_URL) { cargarAgendaGoogle(); return; }
       if (!AGENDA_CSV_URL) return;
       var url = AGENDA_CSV_URL + (AGENDA_CSV_URL.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now();
       fetch(url).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.text(); }).then(function(txt){
@@ -1773,8 +1777,8 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       Object.keys(sel).forEach(function(k){ var d = find(k); if (d) sel[k] = sel[k].filter(function(ix){ return d.fr[ix].ok; }); });
       renderDays(); renderFr();
     }
-    if (TASACION_USA_AGENDA && SCRIPT_URL) {
-      fetch(SCRIPT_URL + (SCRIPT_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&t=' + Date.now())
+    if (TASACION_USA_AGENDA && AGENDA_URL) {
+      fetch(AGENDA_URL + (AGENDA_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&t=' + Date.now())
         .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
         .then(function(d){ if (d && d.ok && d.ocupados) aplicarAgenda(d.ocupados); })
         .catch(function(){ /* si falla la lectura, se muestran todas las franjas y Yesica confirma igual */ });
