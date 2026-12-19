@@ -46,19 +46,6 @@
  {
   "operacion": "venta",
   "tipo": "Departamento",
-  "direccion": "Ayacucho 1400",
-  "barrio": "Recoleta",
-  "detalle": "1 dorm., 40 m² (32 m² cubiertos)",
-  "dorm": 1,
-  "banos": 1,
-  "expensas": 150000,
-  "precio": 98000,
-  "moneda": "USD",
-  "link": "https://propiedades.adinco.net/aviso/departamento-venta-recoleta-capital-federal-1dorm-1bano--6505799"
- },
- {
-  "operacion": "venta",
-  "tipo": "Departamento",
   "direccion": "Av. Juan Bautista Alberdi 2200",
   "barrio": "Flores",
   "detalle": "2 dorm., 62 m² (60 m² cubiertos)",
@@ -67,19 +54,6 @@
   "precio": 105000,
   "moneda": "USD",
   "link": "https://propiedades.adinco.net/aviso/departamento-venta-flores-flores-capital-federal-2dorm-1bano--6514357"
- },
- {
-  "operacion": "venta",
-  "tipo": "Departamento",
-  "direccion": "Av. Cabildo 2000",
-  "barrio": "Belgrano",
-  "detalle": "Monoamb., 26 m²",
-  "dorm": 0,
-  "banos": 1,
-  "expensas": 130000,
-  "precio": 59000,
-  "moneda": "USD",
-  "link": "https://propiedades.adinco.net/aviso/departamento-venta-belgrano-belgrano-capital-federal-1bano--6514434"
  },
  {
   "operacion": "venta",
@@ -109,7 +83,7 @@
   "tipo": "Departamento",
   "direccion": "Av. Jorge Newbery 2400, 4°",
   "barrio": "Palermo",
-  "detalle": "1 dorm., 44 m² (35 m² cubiertos)",
+  "detalle": "1 dorm., 44 m² (35 m² cubiertos), con cochera",
   "dorm": 1,
   "banos": 1,
   "cochera": "Sí, 1 cochera",
@@ -121,37 +95,15 @@
   "lng": -58.4409052
  },
  {
-  "operacion": "venta",
-  "tipo": "Local",
-  "direccion": "Cuba 2400",
-  "barrio": "Belgrano",
-  "detalle": "96 m²",
-  "banos": 1,
-  "precio": 380000,
-  "moneda": "USD",
-  "link": "https://propiedades.adinco.net/aviso/local-venta-belgrano-belgrano-capital-federal--6545758"
- },
- {
   "operacion": "alquiler",
   "tipo": "Oficina",
   "direccion": "Alsina 700",
   "barrio": "Microcentro",
   "detalle": "Oficina, 144 m²",
   "banos": 4,
-  "precio": 500,
+  "precio": 600,
   "moneda": "USD",
   "link": "https://propiedades.adinco.net/aviso/oficina-alquiler-centro-microcentro-capital-federal--6433896"
- },
- {
-  "operacion": "alquiler",
-  "tipo": "Oficina",
-  "direccion": "Alsina 700",
-  "barrio": "Microcentro",
-  "detalle": "Oficina, 271 m² (263 m² cubiertos)",
-  "banos": 4,
-  "precio": 950,
-  "moneda": "USD",
-  "link": "https://propiedades.adinco.net/aviso/oficina-alquiler-centro-microcentro-capital-federal--6433907"
  },
  {
   "operacion": "alquiler",
@@ -160,7 +112,7 @@
   "barrio": "Monserrat",
   "detalle": "Oficina, 175 m²",
   "banos": 4,
-  "precio": 600,
+  "precio": 700,
   "moneda": "USD",
   "link": "https://propiedades.adinco.net/aviso/oficina-alquiler-monserrat-capital-federal--6433910"
  },
@@ -171,7 +123,7 @@
   "barrio": "Monserrat",
   "detalle": "Oficina, 111 m²",
   "banos": 4,
-  "precio": 400,
+  "precio": 500,
   "moneda": "USD",
   "link": "https://propiedades.adinco.net/aviso/oficina-alquiler-monserrat-capital-federal--6433912"
  },
@@ -182,7 +134,7 @@
   "barrio": "Microcentro",
   "detalle": "Oficina, 129 m² (115 m² cubiertos)",
   "banos": 1,
-  "precio": 450,
+  "precio": 550,
   "moneda": "USD",
   "link": "https://propiedades.adinco.net/aviso/oficina-alquiler-centro-microcentro-capital-federal--6433918"
  }
