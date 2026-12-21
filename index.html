@@ -427,6 +427,28 @@ section[id], #aviso, #hero{scroll-margin-top:84px}
 .mapbar{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 16px; padding:16px 20px; border-bottom:1px solid var(--line)}
 .mapbar span{color:var(--muted); font-size:.92rem}
 .map{height:380px; background:#EEE9F2; position:relative; z-index:0; isolation:isolate}
+/* Ficha de la propiedad al lado del mapa */
+.mapwrap{display:grid; grid-template-columns:minmax(0,1fr) 330px; align-items:stretch}
+.mapside{max-height:380px; overflow:auto; padding:14px; border-left:1px solid var(--line); background:var(--tint); display:flex; flex-direction:column; gap:12px}
+.mapside-vacio{margin:auto; text-align:center; color:var(--muted); font-size:.95rem; line-height:1.45; padding:12px}
+.mcard{display:flex; flex-direction:column; border:1.5px solid var(--line); border-radius:18px; overflow:hidden; background:#fff; flex:none}
+.mcard .mc-img{position:relative; aspect-ratio:2/1; background:var(--tint) center/cover no-repeat}
+.mcard .mc-badge{display:inline-block; align-self:flex-start; padding:4px 10px; border-radius:999px; background:var(--violet); color:#fff; font-size:.74rem; font-weight:800; letter-spacing:.02em}
+.mcard .mc-img .mc-badge{position:absolute; top:10px; left:10px}
+.mcard .mc-body{display:flex; flex-direction:column; gap:3px; padding:14px 14px 16px}
+.mcard .mc-tipo{font-size:.74rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--violet)}
+.mcard h4{margin:0; font-size:1rem; line-height:1.25; color:var(--ink)}
+.mcard .mc-det{color:var(--muted); font-size:.9rem}
+.mcard .mc-precio{margin-top:6px; font-style:normal; font-weight:800; font-size:1.12rem; color:var(--ink)}
+.mcard .mc-exp,.mcard .mc-aprox{font-size:.8rem; font-weight:600; color:var(--muted)}
+.mcard .mc-aprox{color:#8A5A00}
+.mcard .mc-acts{display:flex; flex-wrap:wrap; gap:8px; padding-top:12px}
+.mcard .mc-acts a,.mcard .mc-acts button{flex:1 1 auto; min-height:42px; padding:8px 14px; border-radius:999px; font:inherit; font-weight:700; font-size:.88rem; text-align:center; text-decoration:none; cursor:pointer}
+.mcard .mc-acts a{border:1.5px solid var(--line); background:#fff; color:var(--deep)}
+.mcard .mc-acts button{border:0; background:var(--violet); color:#fff}
+.mcard .mc-acts button.sec{background:#fff; color:var(--violet); border:1.5px solid var(--violet)}
+.mside-cab{margin:0; font-weight:800; font-size:.98rem; color:var(--ink)}
+@media (max-width:860px){ .mapwrap{grid-template-columns:1fr} .mapside{max-height:none; border-left:0; border-top:1px solid var(--line)} }
 .mapnote{margin:0; padding:10px 20px; border-top:1px solid var(--line)}
 .mapnote[hidden]{display:none}
 .leaflet-container{font-family:var(--font)}
@@ -789,7 +811,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
           <label>Precio máximo (U$D)<select id="f-precio"><option value="">Cualquiera</option></select></label>
           <button type="button" class="f-clear" id="f-clear">Limpiar filtros</button>
         </div>
-        <div id="prop-map" class="map" role="region" aria-label="Mapa de las propiedades en venta"></div>
+        <div class="mapwrap"><div id="prop-map" class="map" role="region" aria-label="Mapa de las propiedades en venta"></div><aside class="mapside" id="map-side" aria-live="polite"><p class="mapside-vacio">Tocá una propiedad en el mapa para ver su ficha acá.</p></aside></div>
         <p class="help mapnote" id="map-note" aria-live="polite">Ubicando propiedades…</p>
       </div>
       <form class="visit" id="visit-form" novalidate>
@@ -2037,31 +2059,44 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     var mapa, items = [], entradas = [], ubicando = true;
     function esAlq(x){ return x.operacion === 'alquiler'; }
     function claveDir(x){ return sinPiso(x.direccion).toLowerCase(); }
-    function contenido(x, exacta, enGrupo){
-      var d = document.createElement('div'); d.className = 'pop';
-      var t = document.createElement('strong'); t.textContent = enGrupo ? x.tipo + (esAlq(x) ? ' · en alquiler' : ' · en venta') : x.tipo + ' · ' + x.direccion; d.appendChild(t);
-      var s = document.createElement('span'); s.textContent = [enGrupo ? '' : x.barrio, x.detalle || x.m2, !enGrupo && esAlq(x) ? 'En alquiler' : ''].filter(Boolean).join(' · '); d.appendChild(s);
-      if (x.precio) { var pr = document.createElement('em'); pr.className = 'pop-precio'; pr.textContent = usd(x.precio) + (esAlq(x) ? ' por mes' : ''); d.appendChild(pr);
-        if (x.expensas) { var ex = document.createElement('small'); ex.className = 'pop-exp'; ex.textContent = 'Expensas: ' + pesos(x.expensas) + ' por mes'; d.appendChild(ex); } }
-      if (!exacta && !enGrupo) { var ap = document.createElement('small'); ap.className = 'pop-aprox'; ap.textContent = 'Ubicación aproximada'; d.appendChild(ap); }
-      var acc = document.createElement('div'); acc.className = 'pop-acc';
-      if (x.link) {
-        var a = document.createElement('a'); a.className = 'pop-link'; a.href = x.link; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = 'Ver publicación en Adinco'; acc.appendChild(a);
+    // Ficha de la propiedad: se muestra al costado del mapa (debajo en el celular) al tocar un pin.
+    function tarjeta(x, exacta, enGrupo){
+      var c = document.createElement('article'); c.className = 'mcard';
+      var badge = document.createElement('span'); badge.className = 'mc-badge'; badge.textContent = esAlq(x) ? 'En alquiler' : 'En venta';
+      if (x.foto) {
+        var im = document.createElement('div'); im.className = 'mc-img'; im.style.backgroundImage = 'url("https://static1.adinco.net/' + x.foto + '")';
+        im.appendChild(badge); c.appendChild(im);
       }
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pop-btn'; b.textContent = 'Elegir para mi visita';
-      b.addEventListener('click', function(){ elegir(x); }); acc.appendChild(b);
-      var bn = document.createElement('button'); bn.type = 'button'; bn.className = 'pop-btn'; bn.textContent = 'Preguntale a Nina';
-      bn.addEventListener('click', function(){ if (mapa) mapa.closePopup(); if (window.ninaProp) window.ninaProp(x.direccion); }); acc.appendChild(bn);
-      d.appendChild(acc); return d;
+      var b = document.createElement('div'); b.className = 'mc-body';
+      if (!x.foto) b.appendChild(badge);
+      var t = document.createElement('span'); t.className = 'mc-tipo'; t.textContent = x.tipo; b.appendChild(t);
+      var h = document.createElement('h4'); h.textContent = enGrupo ? (x.detalle || x.tipo) : x.direccion + (x.barrio ? ' · ' + x.barrio : ''); b.appendChild(h);
+      if (!enGrupo && (x.detalle || x.m2)) { var d = document.createElement('span'); d.className = 'mc-det'; d.textContent = x.detalle || x.m2; b.appendChild(d); }
+      if (x.precio) { var pr = document.createElement('em'); pr.className = 'mc-precio'; pr.textContent = usd(x.precio) + (esAlq(x) ? ' por mes' : ''); b.appendChild(pr);
+        if (x.expensas) { var ex = document.createElement('small'); ex.className = 'mc-exp'; ex.textContent = 'Expensas: ' + pesos(x.expensas) + ' por mes'; b.appendChild(ex); } }
+      if (!exacta && !enGrupo) { var ap = document.createElement('small'); ap.className = 'mc-aprox'; ap.textContent = 'Ubicación aproximada'; b.appendChild(ap); }
+      var acc = document.createElement('div'); acc.className = 'mc-acts';
+      if (x.link) { var a = document.createElement('a'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver aviso'; acc.appendChild(a); }
+      var be = document.createElement('button'); be.type = 'button'; be.textContent = 'Elegir para mi visita';
+      be.addEventListener('click', function(){ elegir(x); }); acc.appendChild(be);
+      if (window.ninaProp) { var bn = document.createElement('button'); bn.type = 'button'; bn.className = 'sec'; bn.textContent = 'Preguntale a Nina';
+        bn.addEventListener('click', function(){ window.ninaProp(x.direccion); }); acc.appendChild(bn); }
+      b.appendChild(acc); c.appendChild(b); return c;
+    }
+    var lado = document.getElementById('map-side');
+    function vaciarLado(){ if (lado) lado.innerHTML = '<p class="mapside-vacio">Tocá una propiedad en el mapa para ver su ficha acá.</p>'; }
+    function mostrar(nodos){
+      if (!lado) return;
+      lado.innerHTML = ''; nodos.forEach(function(n){ lado.appendChild(n); }); lado.scrollTop = 0;
+      if (window.matchMedia && window.matchMedia('(max-width:860px)').matches) lado.scrollIntoView({behavior: 'smooth', block: 'nearest'});
     }
     function contenidoPin(us, exacta){
-      if (us.length === 1) return contenido(us[0], exacta, false);
-      var d = document.createElement('div'); d.className = 'pop-multi';
-      var h = document.createElement('strong'); h.className = 'pop-cab'; h.textContent = us[0].direccion + ' · ' + us.length + ' propiedades'; d.appendChild(h);
-      if (!exacta) { var ap = document.createElement('small'); ap.className = 'pop-aprox'; ap.textContent = 'Ubicación aproximada'; d.appendChild(ap); }
-      us.forEach(function(x){ d.appendChild(contenido(x, exacta, true)); });
-      return d;
+      if (us.length === 1) return [tarjeta(us[0], exacta, false)];
+      var h = document.createElement('p'); h.className = 'mside-cab'; h.textContent = us[0].direccion + ' · ' + us.length + ' propiedades';
+      var out = [h];
+      if (!exacta) { var ap = document.createElement('small'); ap.className = 'mc-aprox'; ap.textContent = 'Ubicación aproximada'; out.push(ap); }
+      us.forEach(function(x){ out.push(tarjeta(x, exacta, true)); });
+      return out;
     }
     function elegir(x){
       var sel = document.getElementById('v-sel'); if (!sel || sel.hidden) return;
@@ -2112,10 +2147,10 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       var visibles = [];
       entradas.forEach(function(g){
         var ok = g.us.filter(coincide);
-        if (ok.length) { g.m.setPopupContent(contenidoPin(ok, g.exacta)); if (!mapa.hasLayer(g.m)) g.m.addTo(mapa); visibles.push(g.m); }
+        if (ok.length) { if (!mapa.hasLayer(g.m)) g.m.addTo(mapa); visibles.push(g.m); }
         else if (mapa.hasLayer(g.m)) g.m.remove();
       });
-      mapa.closePopup();
+      vaciarLado();
       if (visibles.length) mapa.fitBounds(L.featureGroup(visibles).getBounds().pad(0.3), {maxZoom: 16});
       if (ubicando) return;
       var base = items.filter(function(x){ return (esAlq(x) ? 'alquiler' : 'venta') === fO.value; }).length;
@@ -2143,8 +2178,9 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
         return ubicar(ref).then(function(u){
           var c = u && u.c; if (!c) return;
           var m = L.marker(c, {icon: icono, title: us[0].direccion, alt: us[0].direccion});
-          m.bindPopup('', {maxWidth: 280});
-          entradas.push({us: us, m: m, exacta: !!u.exacta});
+          var g = {us: us, m: m, exacta: !!u.exacta};
+          m.on('click', function(){ mostrar(contenidoPin(g.us.filter(coincide), g.exacta)); });
+          entradas.push(g);
           aplicar();
         });
       })).then(function(){ ubicando = false; aplicar(); });
