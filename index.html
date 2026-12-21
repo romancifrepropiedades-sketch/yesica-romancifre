@@ -708,6 +708,36 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
 @media (max-width:640px){
   .nina{left:max(12px, env(safe-area-inset-left, 0px)); right:max(12px, env(safe-area-inset-right, 0px)); width:auto; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); max-height:calc(100vh - 110px)}
 }
+
+/* ===== Fiestas: aviso de Navidad y Año Nuevo con espíritu festivo ===== */
+.toast-aviso.fiesta{background:linear-gradient(165deg,#FFFFFF 0%,#FFF6E1 100%); color:#3F1650; border:2px solid #E2B54A; border-radius:20px; padding:28px 50px 18px 18px; overflow:hidden; box-shadow:0 24px 54px rgba(30,17,40,.42), 0 0 0 5px rgba(255,255,255,.55)}
+.toast-aviso.fiesta::before{content:""; position:absolute; left:0; right:0; top:0; height:12px; background:radial-gradient(circle at 9px 6px,#D9A93B 3.4px,transparent 3.9px) 0 0/36px 12px, radial-gradient(circle at 27px 6px,#C8323C 3.4px,transparent 3.9px) 0 0/36px 12px, radial-gradient(circle at 18px 6px,#2E8B57 3.4px,transparent 3.9px) 0 0/36px 12px; animation:rcLuces 1.6s ease-in-out infinite alternate}
+.toast-aviso.fiesta .fx{position:absolute; inset:12px 0 0 0; pointer-events:none; overflow:hidden}
+.toast-aviso.fiesta .fx i{position:absolute; top:-10px; left:var(--x); width:var(--s); height:var(--s); border-radius:50%; background:#D9A93B; opacity:0; animation:rcNieve var(--d) linear var(--l) infinite}
+.toast-aviso.fiesta .fx i:nth-child(3n){background:#C8323C}
+.toast-aviso.fiesta .fx i:nth-child(3n+1){background:#732F84}
+.toast-aviso.fiesta .fx i:nth-child(4n){background:#2E8B57}
+.toast-aviso.fiesta .ta-ico{width:50px; height:50px; margin-top:0; color:#E2B54A; flex:none; filter:drop-shadow(0 3px 5px rgba(63,22,80,.28))}
+.toast-aviso.fiesta .ta-ico .luz{animation:rcBrillo 1.4s ease-in-out infinite alternate}
+.toast-aviso.fiesta .ta-ico .luz:nth-of-type(2n){animation-delay:.45s}
+.toast-aviso.fiesta .ta-ico .luz:nth-of-type(3n){animation-delay:.9s}
+.toast-aviso.fiesta .ta-body{position:relative; min-width:0}
+.toast-aviso.fiesta strong{font-size:1.35rem; line-height:1.15; margin:0; color:#B3261E; letter-spacing:-.01em}
+.toast-aviso.fiesta .ta-sub{display:block; font-size:.78rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:#732F84; margin:3px 0 10px}
+.toast-aviso.fiesta .ta-dias{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px}
+.toast-aviso.fiesta .ta-dias span{background:#F3E8F7; border:1px solid #D9BFE3; border-radius:999px; padding:4px 11px; font-size:.84rem; font-weight:700; color:#3F1650}
+.toast-aviso.fiesta p{color:#3B2A44}
+.toast-aviso.fiesta .ta-x{color:#5B2370}
+.toast-aviso.fiesta .ta-x:hover{background:rgba(115,47,132,.12)}
+.toast-aviso.fiesta .ta-x:focus-visible{outline:3px solid #732F84}
+.help.aviso-nav,.aviso-nav{position:relative; background:linear-gradient(135deg,#F7F0FA 0%,#FFF6E0 100%); color:#3F1650; border:1px solid #E3D0EA; border-left:4px solid #D9A93B; border-radius:12px; padding:9px 12px 9px 38px; font-size:.88rem; line-height:1.45}
+.help.aviso-nav::before,.aviso-nav::before{content:"\1F384"; position:absolute; left:11px; top:8px; font-size:1.15rem; line-height:1.2}
+.aviso-nav b{color:#B3261E}
+@keyframes rcNieve{0%{transform:translateY(0) translateX(0); opacity:0}12%{opacity:.9}88%{opacity:.75}100%{transform:translateY(200px) translateX(16px); opacity:0}}
+@keyframes rcLuces{from{opacity:.6}to{opacity:1}}
+@keyframes rcBrillo{from{opacity:.35}to{opacity:1}}
+@media (max-width:480px){.toast-aviso.fiesta{padding:26px 44px 16px 14px; gap:10px}.toast-aviso.fiesta .ta-ico{width:38px; height:38px}.toast-aviso.fiesta strong{font-size:1.2rem}}
+@media (prefers-reduced-motion:reduce){.toast-aviso.fiesta::before,.toast-aviso.fiesta .fx i,.toast-aviso.fiesta .ta-ico .luz{animation:none!important}.toast-aviso.fiesta .fx{display:none}}
 </style>
 </head>
 <body>
@@ -1211,9 +1241,10 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
   </div>
 </footer>
 
-<aside class="toast-aviso" id="aviso" role="status" aria-live="polite" hidden>
-  <svg class="ta-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-  <div><strong>Aviso por Navidad y Año Nuevo</strong><p>No hay atención el jueves 24, viernes 25 y sábado 26 de diciembre, ni el jueves 31 de diciembre, viernes 1 y sábado 2 de enero. Retomamos el lunes 28 de diciembre y el lunes 4 de enero. Podés escribirme igual y te respondo apenas retomemos.</p></div>
+<aside class="toast-aviso fiesta" id="aviso" role="status" aria-live="polite" hidden>
+  <span class="fx" aria-hidden="true"><i style="--x:6%;--s:4px;--d:6.2s;--l:-0.5s"></i><i style="--x:14%;--s:3px;--d:5.1s;--l:-2.2s"></i><i style="--x:23%;--s:5px;--d:7.0s;--l:-1.4s"></i><i style="--x:31%;--s:3px;--d:5.6s;--l:-3.3s"></i><i style="--x:40%;--s:4px;--d:6.6s;--l:-0.9s"></i><i style="--x:48%;--s:3px;--d:5.3s;--l:-4.1s"></i><i style="--x:57%;--s:5px;--d:7.2s;--l:-2.7s"></i><i style="--x:65%;--s:3px;--d:5.9s;--l:-0.2s"></i><i style="--x:73%;--s:4px;--d:6.4s;--l:-3.6s"></i><i style="--x:81%;--s:3px;--d:5.2s;--l:-1.8s"></i><i style="--x:89%;--s:5px;--d:6.9s;--l:-4.4s"></i><i style="--x:95%;--s:3px;--d:5.7s;--l:-2.9s"></i></span>
+  <svg class="ta-ico" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L24 16.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="currentColor"/><path d="M24 15L12 30h6l-8 10h28l-8-10h6z" fill="#2E8B57" stroke="#1F6B40" stroke-width="1.2" stroke-linejoin="round"/><rect x="21" y="40" width="6" height="5" rx="1" fill="#8B5A2B"/><circle class="luz" cx="20" cy="27" r="1.9" fill="#F3C969"/><circle class="luz" cx="28.5" cy="33" r="1.9" fill="#FF8FB1"/><circle class="luz" cx="17" cy="36" r="1.9" fill="#fff"/><circle class="luz" cx="31" cy="26" r="1.7" fill="#9AD7FF"/><circle class="luz" cx="24" cy="22" r="1.7" fill="#FF8FB1"/></svg>
+  <div class="ta-body"><strong>¡Felices Fiestas!</strong><span class="ta-sub">Aviso por Navidad y Año Nuevo</span><div class="ta-dias" aria-label="Días sin atención"><span>Jue 24 · Vie 25 · Sáb 26 dic</span><span>Jue 31 dic · Vie 1 · Sáb 2 ene</span></div><p>No hay atención en esos días. Retomamos el lunes 28 de diciembre y el lunes 4 de enero. Podés escribirme igual y te respondo apenas retomemos.</p></div>
   <button type="button" class="ta-x" aria-label="Cerrar aviso">&times;</button>
 </aside>
 <noscript><p style="margin:0; padding:12px 16px; background:#FFF3D6; color:#5A4210; text-align:center">Aviso por Navidad y Año Nuevo: no hay atención el 24, 25 y 26 de diciembre, ni el 31 de diciembre, 1 y 2 de enero. Retomamos el 28 de diciembre y el 4 de enero.</p></noscript>
