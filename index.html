@@ -278,6 +278,10 @@ h2{font-size:clamp(1.8rem, 5.5vw, 2.6rem); font-weight:800; letter-spacing:-0.03
 .hour > span{font-weight:800; font-size:.85rem; color:var(--muted)}
 .slot{padding:10px 2px; border-radius:10px; border:1px solid #CFC4D6; background:#fff; font:inherit; font-size:.92rem; font-weight:700; color:var(--ink); cursor:pointer; font-variant-numeric:tabular-nums}
 .slot:disabled{opacity:.35; cursor:not-allowed; background:#F4F1F6}
+.slot.sug:not(:disabled)::after{content:''; position:absolute; top:5px; right:5px; width:6px; height:6px; border-radius:50%; background:var(--violet)}
+.slot.sug:not(:disabled){border-color:var(--violet); position:relative}
+.sug-dot{display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:var(--violet)}
+.cal-dia.sugd:not(.off):not(.full){background:var(--tint)}
 .slot[aria-pressed="true"]{background:var(--tint); border-color:var(--violet); color:var(--violet); box-shadow:inset 0 0 0 1px var(--violet)}
 .picked{display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0; padding:0; list-style:none}
 .picked li{display:inline-flex; align-items:center; gap:8px; padding:5px 6px 5px 12px; background:var(--tint); border-radius:999px; font-size:.9rem; font-weight:600}
@@ -832,6 +836,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
           <h3>2. Elegí los horarios</h3>
           <p class="help">Cada visita dura 30 minutos. Podés marcar varios horarios y de distintos días.</p>
           <p class="help" id="legend" hidden><b>Los horarios en gris no están disponibles</b> (ya reservados o fuera de plazo).</p>
+          <p class="help" id="legend-sug" hidden><span class="sug-dot" aria-hidden="true"></span><b>Horario sugerido:</b> queda pegado a otra visita a esta propiedad ese día.</p>
           <p class="dia-sel" id="dia-sel" aria-live="polite"></p>
           <div class="slots" id="slots" role="group" aria-label="Horarios disponibles"></div>
           <ul class="picked" id="picked" aria-live="polite"></ul>
@@ -1334,6 +1339,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     // Link CSV de la hoja de horarios ocupados. Vacío = no se leen ocupados.
     // Formato: https://docs.google.com/spreadsheets/d/ID_DE_LA_HOJA/gviz/tq?tqx=out:csv&sheet=Ocupados
     var AGENDA_CSV_URL = '';
+    var SUG_VENTANA = 30;        // un horario es sugerido si empieza (o termina) dentro de 30 min de otra visita a la misma propiedad
     var DIA = ['dom','lun','mar','mié','jue','vie','sáb'];
     var DIA_LARGO = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 
@@ -1341,7 +1347,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     if (!form) return;
     var elDays = document.getElementById('days'), elSlots = document.getElementById('slots'),
         elPicked = document.getElementById('picked'), elMsg = document.getElementById('msg'),
-        elLegend = document.getElementById('legend');
+        elLegend = document.getElementById('legend'), elLegendSug = document.getElementById('legend-sug');
 
     function pad(n){ return n < 10 ? '0' + n : '' + n; }
     function fmt(min){ return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
@@ -1363,15 +1369,36 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       }
       if (n) days.push({key:key, wd:wd, d:dt.getUTCDate(), m:dt.getUTCMonth() + 1, open:cfg[0], close:cfg[1], base:base, avail:{}, free:0});
     }
-    var busy = {};   // key -> [[desde, hasta], ...] en minutos
+    var busy = {};   // key -> [[desde, hasta, propiedad], ...] en minutos (propiedad = dirección del evento, o '')
+    var lista = [], porDir = {}, propActual = null;   // lista de propiedades (propiedades.json) y la elegida en el formulario
+
+    function norm(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    // Qué propiedad de la lista corresponde a un evento ocupado (por la dirección que informa el calendario).
+    function propDeEvento(r){
+      if (!r[2]) return null;
+      var n = norm(r[2]);
+      if (porDir[n]) return porDir[n];
+      for (var i = 0; i < lista.length; i++) { var d = norm(lista[i].direccion); if (d && n.indexOf(d) > -1) return lista[i]; }
+      return null;
+    }
 
     function applyBusy(){
       days.forEach(function(day){
-        day.avail = {}; day.free = 0;
+        day.avail = {}; day.sug = {}; day.free = 0; day.nsug = 0;
         var b = busy[day.key] || [];
         Object.keys(day.base).forEach(function(k){
           var m = +k, taken = b.some(function(r){ return m < r[1] && m + PASO > r[0]; });
-          if (!taken) { day.avail[m] = true; day.free++; }
+          if (taken) return;
+          day.avail[m] = true; day.free++;
+          // Sugerido: pegado a otra visita de la misma propiedad ese día (horarios continuos)
+          if (propActual) {
+            var cerca = b.some(function(r){
+              if (propDeEvento(r) !== propActual) return false;
+              var despues = m - r[1], antes = r[0] - (m + PASO);
+              return (despues >= 0 && despues <= SUG_VENTANA) || (antes >= 0 && antes <= SUG_VENTANA);
+            });
+            if (cerca) { day.sug[m] = true; day.nsug++; }
+          }
         });
         // si algo elegido se ocupó mientras tanto, se descarta
         if (sel[day.key]) {
@@ -1412,6 +1439,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
         if (!day) { b.disabled = true; b.className += ' off'; b.setAttribute('aria-label', largo + ', no disponible'); }
         else {
           if (!day.free) b.className += ' full';
+          if (day.nsug) b.className += ' sugd';
           if (count(clave)) b.className += ' has';
           b.setAttribute('aria-pressed', clave === current ? 'true' : 'false');
           b.setAttribute('aria-label', largo + (day.free ? '' : ', sin horarios disponibles'));
@@ -1422,14 +1450,14 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     }
     function renderSlots(){
       elSlots.innerHTML = '';
-      var day = find(current), anyOff = false;
-      if (!day) { elLegend.hidden = true; if (elDiaSel) elDiaSel.textContent = ''; return; }
+      var day = find(current), anyOff = false, anySug = false;
+      if (!day) { elLegend.hidden = true; elLegendSug.hidden = true; if (elDiaSel) elDiaSel.textContent = ''; return; }
       if (elDiaSel) { var txt = DIA_LARGO[day.wd] + ' ' + day.d + ' de ' + MESES[day.m - 1]; elDiaSel.textContent = txt.charAt(0).toUpperCase() + txt.slice(1); }
       if (!day.free) {
         var p = document.createElement('p'); p.className = 'help';
         p.textContent = 'Este día ya no tiene horarios disponibles. Probá con otro día.';
         elSlots.appendChild(p);
-        elLegend.hidden = true; return;
+        elLegend.hidden = true; elLegendSug.hidden = true; return;
       }
       for (var h = Math.floor(day.open / 60); h * 60 < day.close; h++) {
         var row = document.createElement('div'); row.className = 'hour';
@@ -1437,17 +1465,18 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
         for (var q = 0; q < 60; q += PASO) {
           var min = h * 60 + q;
           if (min < day.open || min + PASO > day.close) { row.appendChild(document.createElement('span')); continue; }
-          if (!day.avail[min]) anyOff = true;
+          if (!day.avail[min]) anyOff = true; else if (day.sug[min]) anySug = true;
           row.appendChild(slotBtn(day, min));
         }
         elSlots.appendChild(row);
       }
-      elLegend.hidden = !anyOff;
+      elLegend.hidden = !anyOff; elLegendSug.hidden = !anySug;
     }
     function slotBtn(day, min){
       var on = (sel[day.key] || []).indexOf(min) > -1;
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'slot'; b.textContent = fmt(min);
+      b.type = 'button'; b.className = 'slot' + (day.sug && day.sug[min] ? ' sug' : ''); b.textContent = fmt(min);
+      if (day.sug && day.sug[min]) b.title = 'Sugerido: queda pegado a otra visita a esta propiedad';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (!day.avail[min]) { b.disabled = true; b.title = 'No disponible'; return b; }
       b.addEventListener('click', function(){ toggle(day.key, min); });
@@ -1513,7 +1542,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
           d.ocupados.forEach(function(o){
             var s = new Date(o.s).getTime(), e = new Date(o.e).getTime();
             if (isNaN(s) || isNaN(e) || e <= ini || s >= fin) return;
-            (nuevo[day.key] = nuevo[day.key] || []).push([Math.round((Math.max(s, ini) - ini) / 60000), Math.round((Math.min(e, fin) - ini) / 60000)]);
+            (nuevo[day.key] = nuevo[day.key] || []).push([Math.round((Math.max(s, ini) - ini) / 60000), Math.round((Math.min(e, fin) - ini) / 60000), o.p || '']);
           });
         });
         busy = nuevo; refresh();
@@ -1555,9 +1584,21 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       if (!selProp.hidden && selProp.value && selProp.value !== 'otra') return selProp.options[selProp.selectedIndex].getAttribute('data-link') || '';
       return '';
     }
-    selProp.addEventListener('change', function(){ elMsg.textContent = ''; mostrarOtra(); });
-    fetch('propiedades.json', {cache: 'no-cache'}).then(function(r){ if (!r.ok) throw new Error('sin lista'); return r.json(); }).then(function(lista){
-      if (!lista || !lista.length) return;
+    function cambioPropiedad(){
+      var ix = (!selProp.hidden && selProp.value && selProp.value !== 'otra') ? selProp.options[selProp.selectedIndex].getAttribute('data-i') : null;
+      propActual = (ix !== null && lista[+ix]) ? lista[+ix] : null;
+      applyBusy(); renderDays(); renderSlots(); renderPicked();
+      // Si ya hay visitas a esta propiedad, se muestra el primer día sugerido (si todavía no marcó nada)
+      if (propActual && !Object.keys(sel).length) {
+        var d = days.filter(function(x){ return x.nsug; })[0];
+        if (d) { current = d.key; vistaMes = (+d.key.slice(0, 4)) * 12 + (+d.key.slice(5, 7) - 1); renderDays(); renderSlots(); }
+      }
+    }
+    selProp.addEventListener('change', function(){ elMsg.textContent = ''; mostrarOtra(); cambioPropiedad(); });
+    fetch('propiedades.json', {cache: 'no-cache'}).then(function(r){ if (!r.ok) throw new Error('sin lista'); return r.json(); }).then(function(datos){
+      if (!datos || !datos.length) return;
+      lista = datos; porDir = {};
+      lista.forEach(function(x){ porDir[norm(x.direccion)] = x; });
       var nombres = {alquiler: 'En alquiler', venta: 'En venta'};
       ['alquiler', 'venta'].forEach(function(op){
         var items = lista.filter(function(x){ return x.operacion === op; });
@@ -1567,11 +1608,13 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
           var o = document.createElement('option');
           o.textContent = etiquetaProp(x);
           if (x.link) o.setAttribute('data-link', x.link);
+          o.setAttribute('data-i', String(lista.indexOf(x)));
           og.appendChild(o);
         });
         selProp.insertBefore(og, selProp.querySelector('option[value="otra"]'));
       });
       selProp.hidden = false; inProp.hidden = true; labProp.setAttribute('for', 'v-sel');
+      refresh();
     }).catch(function(){ /* sin lista: queda el campo de texto */ });
 
     var enviadoFirma = '';
@@ -1594,7 +1637,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       var visitas = [];
       picked.forEach(function(d){
         sel[d.key].forEach(function(min){
-          visitas.push({inicio: d.key + 'T' + fmt(min) + ':00-03:00', fin: d.key + 'T' + fmt(min + PASO) + ':00-03:00', prop: prop});
+          visitas.push({inicio: d.key + 'T' + fmt(min) + ':00-03:00', fin: d.key + 'T' + fmt(min + PASO) + ':00-03:00', prop: propActual ? propActual.direccion : prop});
         });
       });
       var text = 'Hola Yesica, quiero coordinar una visita.\n' +
