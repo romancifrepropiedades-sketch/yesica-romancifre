@@ -283,6 +283,7 @@ h2{font-size:clamp(1.8rem, 5.5vw, 2.6rem); font-weight:800; letter-spacing:-0.03
 .picked li{display:inline-flex; align-items:center; gap:8px; padding:5px 6px 5px 12px; background:var(--tint); border-radius:999px; font-size:.9rem; font-weight:600}
 .picked button{border:0; background:#fff; border-radius:50%; width:26px; height:26px; cursor:pointer; font-size:1rem; line-height:1; color:var(--violet)}
 .help{color:var(--muted); font-size:.92rem}
+.aviso-nav{background:#FFF3D6; color:#5A4210; border-radius:10px; padding:8px 12px; margin-top:8px}
 .msg{margin-top:12px; color:#8A1F11; font-weight:600; min-height:1.3em}
 .msg.ok{color:#12803F}
 .consent{display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:.9rem; line-height:1.45; color:var(--muted); cursor:pointer}
@@ -823,6 +824,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
             <div class="cal-sem" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
             <div class="cal-grid" id="days" role="group" aria-label="Días disponibles"></div>
             <p class="help cal-ley">Los días en gris no tienen horarios disponibles.</p>
+            <p class="help aviso-nav" data-hasta="2026-12-28T00:00:00-03:00"><b>Aviso por Navidad:</b> No hay atención el jueves 24, viernes 25 y sábado 26 de diciembre por Navidad. Retomamos el lunes 28.</p>
           </div>
         </div>
 
@@ -1030,6 +1032,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
               <div class="cal-sem" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
               <div class="cal-grid" id="t-days" role="group" aria-label="Días disponibles para tasar"></div>
               <p class="help cal-ley">Los días en gris no están disponibles.</p>
+            <p class="help aviso-nav" data-hasta="2026-12-28T00:00:00-03:00"><b>Aviso por Navidad:</b> No hay atención el jueves 24, viernes 25 y sábado 26 de diciembre por Navidad. Retomamos el lunes 28.</p>
             </div>
             <div class="t-fr">
               <p class="help" id="t-fr-vacio">Cuando elijas un día, acá aparecen sus franjas horarias.</p>
@@ -1176,10 +1179,10 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
 
 <aside class="toast-aviso" id="aviso" role="status" aria-live="polite" hidden>
   <svg class="ta-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-  <div><strong>Aviso por fin de semana largo</strong><p>No hay atención desde el sábado 7 a las 13:00 hasta el miércoles 11 a las 10:00. Podés escribirme igual y te respondo apenas retomemos.</p></div>
+  <div><strong>Aviso por Navidad</strong><p>No hay atención el jueves 24, viernes 25 y sábado 26 de diciembre por Navidad. Retomamos el lunes 28. Podés escribirme igual y te respondo apenas retomemos.</p></div>
   <button type="button" class="ta-x" aria-label="Cerrar aviso">&times;</button>
 </aside>
-<noscript><p style="margin:0; padding:12px 16px; background:#FFF3D6; color:#5A4210; text-align:center">Aviso por fin de semana largo: no hay atención desde el sábado 7 a las 13:00 hasta el miércoles 11 a las 10:00.</p></noscript>
+<noscript><p style="margin:0; padding:12px 16px; background:#FFF3D6; color:#5A4210; text-align:center">Aviso por Navidad: no hay atención el jueves 24, viernes 25 y sábado 26 de diciembre. Retomamos el lunes 28.</p></noscript>
 <button class="fab" id="fab" type="button" aria-expanded="false" aria-controls="nina" aria-label="Hablar con Nina bot: abrir el chat con la asistente virtual de Yesica">
   <svg class="ico-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.2c.3 2.2 2.4 4.3 4.8 5.2l1.3-1.3-1.9-1-.8.6a4 4 0 0 1-1.7-1.7l.6-.8-1-1.9L9 9.2z" fill="currentColor" stroke="none"/></svg>
   <span class="fab-txt">Hablar con Nina bot</span>
@@ -1276,16 +1279,17 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
   }
 
   (function(){
-    // Aviso del fin de semana largo: aparece como notificación (una vez por visita) y deja de salir después del miércoles 11 de noviembre de 2026, 10:00 (hora de Argentina).
+    [].forEach.call(document.querySelectorAll('.aviso-nav'), function(n){ if (Date.now() >= new Date(n.getAttribute('data-hasta')).getTime()) n.parentNode.removeChild(n); });
+    // Aviso de Navidad (24, 25 y 26 de diciembre): aparece como notificación (una vez por visita) y deja de salir el lunes 28 de diciembre de 2026, 10:00 (hora de Argentina).
     (function(){
       var a = document.getElementById('aviso'); if (!a) return;
-      var visto = false; try { visto = sessionStorage.getItem('rcAvisoVisto') === '1'; } catch (e) {}
-      if (Date.now() >= new Date('2026-11-11T10:00:00-03:00').getTime() || visto) return;
+      var visto = false; try { visto = sessionStorage.getItem('rcAvisoNavidad') === '1'; } catch (e) {}
+      if (Date.now() >= new Date('2026-12-28T10:00:00-03:00').getTime() || visto) return;
       var auto;
       var cerrar = function(){
         clearTimeout(auto); a.classList.remove('show');
         setTimeout(function(){ a.hidden = true; }, 300);
-        try { sessionStorage.setItem('rcAvisoVisto', '1'); } catch (e) {}
+        try { sessionStorage.setItem('rcAvisoNavidad', '1'); } catch (e) {}
       };
       setTimeout(function(){
         a.hidden = false;
@@ -1323,9 +1327,9 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     var HORARIOS = {1:[600,1080], 2:[600,1080], 3:[600,1080], 4:[600,1080], 5:[600,1080], 6:[600,780]};
     var DIAS_ADELANTE = 30;      // cuántos días hacia adelante se muestran
     var AVISO_PREVIO_H = 3;      // no se ofrecen turnos con menos de 3 horas de anticipación
-    // Fin de semana largo: sin atención desde el sábado 7 a las 13:00 hasta el miércoles 11 a las 10:00.
-    var SIN_ATENCION_DESDE = new Date('2026-11-07T13:00:00-03:00').getTime();
-    var SIN_ATENCION_HASTA = new Date('2026-11-11T10:00:00-03:00').getTime();
+    // Navidad: sin atención el jueves 24, viernes 25 y sábado 26 de diciembre (se retoma el lunes 28).
+    var SIN_ATENCION_DESDE = new Date('2026-12-24T00:00:00-03:00').getTime();
+    var SIN_ATENCION_HASTA = new Date('2026-12-28T00:00:00-03:00').getTime();
     var NUM = '5491121641641';
     // Link CSV de la hoja de horarios ocupados. Vacío = no se leen ocupados.
     // Formato: https://docs.google.com/spreadsheets/d/ID_DE_LA_HOJA/gviz/tq?tqx=out:csv&sheet=Ocupados
@@ -1639,9 +1643,9 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
   (function(){
     var TZ = 'America/Argentina/Buenos_Aires';
     var DIAS_ADELANTE = 30, AVISO_PREVIO_H = 3;
-    // Fin de semana largo: sin atención desde el sábado 7 a las 13:00 hasta el miércoles 11 a las 10:00.
-    var SIN_ATENCION_DESDE = new Date('2026-11-07T13:00:00-03:00').getTime();
-    var SIN_ATENCION_HASTA = new Date('2026-11-11T10:00:00-03:00').getTime();
+    // Navidad: sin atención el jueves 24, viernes 25 y sábado 26 de diciembre (se retoma el lunes 28).
+    var SIN_ATENCION_DESDE = new Date('2026-12-24T00:00:00-03:00').getTime();
+    var SIN_ATENCION_HASTA = new Date('2026-12-28T00:00:00-03:00').getTime();
     var NUM = '5491121641641';
     // Franjas horarias para ir a tasar, en minutos desde las 00:00: [desde, hasta]
     var SEMANA = [[600,780],[780,960],[960,1080]];   // lunes a viernes: 10 a 13, 13 a 16, 16 a 18
