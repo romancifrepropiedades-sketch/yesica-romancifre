@@ -639,10 +639,13 @@ footer{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 }
 
 /* ===== Preguntas frecuentes ===== */
-.faq-grid{display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr); gap:32px 56px; align-items:start}
-.faq-intro{position:sticky; top:96px}
-.faq-intro .sub{margin:12px 0 22px}
-@media (max-width:860px){ .faq-grid{grid-template-columns:1fr} .faq-intro{position:static} }
+.faq-grid{display:block}
+.faq-intro{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 32px; margin-bottom:28px}
+.faq-intro h2{margin:0}
+.faq-intro .sub{margin:8px 0 0; max-width:560px}
+.faq-intro .btn{flex:none}
+.faq{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 28px; align-items:start}
+@media (max-width:860px){ .faq{grid-template-columns:1fr} }
 .faq-grupo{margin:28px 0 12px; font-size:.74rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
 .faq-grupo:first-child{margin-top:0}
 .qa{background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:10px; overflow:hidden}
@@ -1081,12 +1084,13 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     <div class="container">
       <div class="faq-grid">
         <div class="faq-intro">
-          <h2>Preguntas frecuentes</h2>
-          <p class="sub">Lo que más nos consultan antes de comprar o de vender. Si tu duda no está acá, escribile a Yesica.</p>
+          <div><h2>Preguntas frecuentes</h2>
+          <p class="sub">Lo que más nos consultan antes de comprar o de vender. Si tu duda no está acá, escribile a Yesica.</p></div>
           <a class="btn btn-wa" href="https://wa.me/5491121641641?text=Hola%20Yesica%2C%20tengo%20una%20consulta" target="_blank" rel="noopener">Preguntarle a Yesica</a>
         </div>
         <div class="faq">
-        <h3 class="faq-grupo">Comprar</h3>
+        <div class="faq-col">
+<h3 class="faq-grupo">Comprar</h3>
         <details class="qa" open><summary>¿Cómo es el proceso de compra?</summary><div class="qa-r"><p><strong>1.</strong> Visitás la propiedad. <strong>2.</strong> Hacés tu oferta con una reserva, en dólares billetes y en efectivo, que queda sujeta a la aceptación del propietario. <strong>3.</strong> El propietario tiene 7 días hábiles para responder. <strong>4.</strong> Si acepta, se acuerda el refuerzo de la reserva. <strong>5.</strong> Se firma la escritura dentro de los 60 días corridos, ante el escribano que designe el comprador.</p><p>La información es orientativa: rige el contrato de reserva. Más detalle en <a href="#condiciones">Cómo comprar y vender</a>.</p></div></details>
         <details class="qa"><summary>¿Cuánto cobran de honorarios?</summary><div class="qa-r"><p>Los honorarios los consultás con Yesica, así te da el dato exacto de tu operación, sea que compres o que vendas.</p></div></details>
         <details class="qa"><summary>¿Cómo funciona la reserva?</summary><div class="qa-r"><p>Se entrega en <strong>dólares billetes, en efectivo</strong>, y la oferta queda sujeta a la aceptación del propietario. Los montos quedan en guarda del corredor y se descuentan del precio.</p><p>El refuerzo de la reserva se acuerda en cada caso: consultalo con Yesica.</p></div></details>
@@ -1095,16 +1099,19 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
         <details class="qa"><summary>¿En qué moneda se paga?</summary><div class="qa-r"><p>La reserva se entrega en dólares billetes, en efectivo, y el precio total se paga al momento de la posesión y la firma de la escritura.</p></div></details>
         <details class="qa"><summary>¿Aceptan crédito hipotecario, permuta o financiación?</summary><div class="qa-r"><p>Depende de cada operación. Consultalo con Yesica.</p></div></details>
         <details class="qa"><summary>¿El precio es negociable?</summary><div class="qa-r"><p>Las ofertas se presentan mediante una reserva, que queda sujeta a la aceptación del propietario. Si querés hacer una propuesta, consultalo con Yesica.</p></div></details>
-        <h3 class="faq-grupo">Vender</h3>
+        </div>
+        <div class="faq-col">
+<h3 class="faq-grupo">Vender</h3>
         <details class="qa"><summary>¿Cómo hago para vender mi propiedad?</summary><div class="qa-r"><p>El primer paso es la <a href="#tasacion">tasación</a>, sin cargo y en 24 hs. Después se firma una autorización de venta exclusiva y nos ocupamos de la publicación, las visitas, la reserva y el boleto de compraventa.</p></div></details>
         <details class="qa"><summary>¿La autorización de venta es exclusiva?</summary><div class="qa-r"><p>Sí. Es exclusiva y rige por <strong>120 días corridos</strong>. Los honorarios los consultás con Yesica.</p></div></details>
         <details class="qa"><summary>¿Qué documentación necesito para vender?</summary><div class="qa-r"><p>Título de propiedad, reglamento de copropiedad y planos, si los hubiere. La venta se hace con títulos perfectos, libre de deuda y gravamen, y la propiedad se entrega desocupada.</p></div></details>
         <details class="qa"><summary>¿Cuánto cuesta una tasación y cuánto tarda?</summary><div class="qa-r"><p>La tasación es <strong>sin cargo</strong> y se hace <strong>en 24 hs</strong>, con un informe profesional firmado por un matriculado.</p><p>Completá el formulario en <a href="#tasacion">Tasá tu propiedad</a> y elegí cuándo podemos ir a verla.</p></div></details>
         <details class="qa"><summary>¿Qué servicios tienen para propietarios?</summary><div class="qa-r"><p>Análisis de mercado con big data, puesta en valor con un arquitecto, tour virtual 360° con tecnología RICOH y MATTERPORT, fotografía inmobiliaria profesional, asesoría integral con convenio con Escribanía y asesoría contable, y publicidad digital para posicionar tu unidad al tope del ranking de los portales.</p><p>Más información en <a href="#agregamos-valor">Agregamos valor a tu inmueble</a>.</p></div></details>
-        <h3 class="faq-grupo">Visitas y atención</h3>
+<h3 class="faq-grupo">Visitas y atención</h3>
         <details class="qa"><summary>¿Cómo coordino una visita?</summary><div class="qa-r"><p>Elegí la propiedad, el día en el calendario y los horarios en que podés. Cada visita dura <strong>30 minutos</strong>. Enviás la solicitud (o escribís por WhatsApp) y Yesica te confirma o te propone otro horario. No es una reserva automática.</p></div></details>
         <details class="qa"><summary>¿En qué horario atienden?</summary><div class="qa-r"><p>Yesica atiende de lunes a viernes de 10 a 18 h y sábados de 10 a 13 h. Fuera de ese horario podés dejar tu consulta por WhatsApp y te responde apenas retoma la atención.</p></div></details>
         <details class="qa"><summary>¿Qué tipos de propiedades venden?</summary><div class="qa-r"><p>Departamentos, casas, PH, locales, terrenos y cocheras. Mirá las disponibles en el mapa de <a href="#visita">Coordiná tu visita</a>.</p></div></details>
+        </div>
         </div>
       </div>
     </div>
