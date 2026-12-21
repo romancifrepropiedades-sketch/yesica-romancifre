@@ -1224,7 +1224,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       .then(function(r){ clearTimeout(corte); return r.json().catch(function(){ return {}; }).then(function(d){ return {ok: r.ok && d.ok === true}; }); })
       .catch(function(){ clearTimeout(corte); return {ok: false}; });
   };
-  function registrar(asunto, datos, el){
+  function registrar(asunto, datos, el, visitas){
     if (!SCRIPT_URL && !USAR_FORMSUBMIT) { el.className = 'msg'; el.textContent = 'Para enviar tu pedido, tocá «Escribir por WhatsApp».'; return Promise.resolve({ok: false, detalle: 'sin servicio'}); }
     el.className = 'msg'; el.textContent = 'Registrando tu pedido…';
     var cuerpo = {_subject: asunto, _template: 'table', _captcha: 'false'};
@@ -1236,7 +1236,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       // Google Apps Script: texto plano para evitar la consulta previa de CORS.
       pedido = fetch(SCRIPT_URL, {
         method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
-        body: JSON.stringify({asunto: asunto, datos: datos, asesor: ASESOR_ID}), signal: ctrl ? ctrl.signal : undefined
+        body: JSON.stringify({asunto: asunto, datos: datos, visitas: visitas || [], asesor: ASESOR_ID}), signal: ctrl ? ctrl.signal : undefined
       }).then(function(r){
         clearTimeout(corte);
         return r.json().catch(function(){ return {}; }).then(function(d){
@@ -1587,6 +1587,12 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       var lines = picked.map(function(d){
         return '- ' + DIA_LARGO[d.wd] + ' ' + d.d + '/' + d.m + ': ' + sel[d.key].map(fmt).join(', ');
       });
+      var visitas = [];
+      picked.forEach(function(d){
+        sel[d.key].forEach(function(min){
+          visitas.push({inicio: d.key + 'T' + fmt(min) + ':00-03:00', fin: d.key + 'T' + fmt(min + PASO) + ':00-03:00', prop: prop});
+        });
+      });
       var text = 'Hola Yesica, quiero coordinar una visita.\n' +
         'Propiedad: ' + prop + '\n' +
         (linkSeleccionado() ? 'Aviso: ' + linkSeleccionado() + '\n' : '') +
@@ -1598,6 +1604,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       return {
         asunto: 'Nueva solicitud de visita - ' + name,
         url: 'https://wa.me/' + NUM + '?text=' + encodeURIComponent(text),
+        visitas: visitas,
         datos: {
           'Propiedad o local': prop, 'Link del aviso': linkSeleccionado() || '-', 'Nombre': name, 'Celular': phone, 'Personas': people,
           'Días y horarios (visitas de 15 min)': lines.join('\n'),
@@ -1614,7 +1621,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       if (enviadoFirma === firma) { elMsg.className = 'msg ok'; elMsg.textContent = '✓ Esta solicitud ya fue enviada. Yesica te contacta para confirmarla.'; return; }
       sbtn.disabled = true; sbtn.textContent = 'Enviando…';
       d.datos['Canal'] = 'Botón Enviar solicitud';
-      registrar(d.asunto, d.datos, elMsg).then(function(res){ sbtn.disabled = false; sbtn.textContent = 'Enviar solicitud'; if (res.ok) enviadoFirma = firma; });
+      registrar(d.asunto, d.datos, elMsg, d.visitas).then(function(res){ sbtn.disabled = false; sbtn.textContent = 'Enviar solicitud'; if (res.ok) enviadoFirma = firma; });
     });
     // «Escribir por WhatsApp»: abre el chat con el pedido escrito. Si todavía no se envió, también lo registra para que no se pierda.
     wbtn.addEventListener('click', function(){
@@ -1623,7 +1630,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       abrirWhatsApp(window.open('', '_blank'), d.url);
       if (enviadoFirma !== firma) {
         d.datos['Canal'] = 'Botón WhatsApp';
-        registrar(d.asunto, d.datos, document.createElement('p')).then(function(res){ if (res.ok) enviadoFirma = firma; });
+        registrar(d.asunto, d.datos, document.createElement('p'), d.visitas).then(function(res){ if (res.ok) enviadoFirma = firma; });
       }
     });
   })();
