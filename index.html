@@ -1500,7 +1500,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
     }
     // Agenda de Google Calendar a través del script: solo recibe franjas ocupadas (sin títulos ni detalles).
     function cargarAgendaGoogle(){
-      var url = AGENDA_URL + (AGENDA_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&t=' + Date.now();
+      var url = AGENDA_URL + (AGENDA_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&asesor=' + encodeURIComponent(ASESOR_ID) + '&t=' + Date.now();
       fetch(url).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(d){
         if (!d || !d.ok || !d.ocupados) return;
         var nuevo = {};
@@ -1778,7 +1778,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       renderDays(); renderFr();
     }
     if (TASACION_USA_AGENDA && AGENDA_URL) {
-      fetch(AGENDA_URL + (AGENDA_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&t=' + Date.now())
+      fetch(AGENDA_URL + (AGENDA_URL.indexOf('?') > -1 ? '&' : '?') + 'accion=agenda&asesor=' + encodeURIComponent(ASESOR_ID) + '&t=' + Date.now())
         .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
         .then(function(d){ if (d && d.ok && d.ocupados) aplicarAgenda(d.ocupados); })
         .catch(function(){ /* si falla la lectura, se muestran todas las franjas y Yesica confirma igual */ });
