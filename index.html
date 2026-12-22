@@ -1328,7 +1328,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       clearTimeout(corte);
       return {ok: false, detalle: (e && e.name === 'AbortError') ? 'el servicio no respondió a tiempo' : 'no se pudo conectar con el servicio'};
     }).then(function(res){
-      if (res.ok) { el.className = 'msg ok'; el.textContent = '✓ Solicitud enviada. Yesica la recibió y te contacta para confirmarla. Si querés, también podés escribirle por WhatsApp.'; }
+      if (res.ok) { rcEvt('generate_lead', {lead_source: /tasaci/i.test(asunto) ? 'tasacion_asesor' : 'visita_asesor', asesor: (typeof ASESOR_ID !== 'undefined' ? ASESOR_ID : '')}); el.className = 'msg ok'; el.textContent = '✓ Solicitud enviada. Yesica la recibió y te contacta para confirmarla. Si querés, también podés escribirle por WhatsApp.'; }
       else { el.className = 'msg'; el.textContent = 'No pudimos enviar la solicitud (' + res.detalle + '). Escribile a Yesica por WhatsApp con el botón de abajo y llega igual.'; }
       return res;
     });
@@ -1339,6 +1339,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
   }
   // Abre WhatsApp en la pestaña que se abrió al tocar el botón (así no lo bloquea el navegador).
   function abrirWhatsApp(w, url){
+    rcEvt('click_whatsapp', {link_location: 'formulario'});
     if (w && !w.closed) { try { w.opener = null; } catch (e) {} w.location.href = url; }
     else { window.location.href = url; }
   }
@@ -2595,7 +2596,7 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
         envio.then(function(r){
           d.innerHTML = '';
           if (r.ok) {
-            enviado = true;
+            enviado = true; rcEvt('generate_lead', {lead_source: 'nina', asesor: (typeof ASESOR_ID !== 'undefined' ? ASESOR_ID : '')});
             d.appendChild(bloques([{p: '¡Listo, ' + esc(n) + '! Yesica recibió tu consulta y te escribe por WhatsApp. ' + esc(estado())}]));
           } else {
             var pp = preguntasPersona();
@@ -3009,6 +3010,21 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       if (a) { panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); }
     });
   })();
+</script>
+<script>
+/* Eventos de conversión hacia romancifre.com.ar (sin datos personales): clics en WhatsApp, teléfono y mail. */
+(function(){
+  var LOC = 'pagina_yesica';
+  function e(n, p){ try { parent.postMessage({rcEvt: {n: n, p: p || {}}}, '*'); } catch (x) {} }
+  window.rcEvt = e;
+  document.addEventListener('click', function(ev){
+    var t = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null; if (!t) return;
+    var h = t.getAttribute('href') || '';
+    if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)\//.test(h)) e('click_whatsapp', {link_location: LOC});
+    else if (/^tel:/.test(h)) e('click_phone', {link_location: LOC});
+    else if (/^mailto:/.test(h)) e('click_email', {link_location: LOC});
+  }, true);
+})();
 </script>
 </body>
 </html>
