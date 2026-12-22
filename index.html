@@ -2708,6 +2708,225 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
       chip('Otra propiedad', function(){ ultima = null; pintarChips(); preguntar('Ver otras propiedades', tema('propiedades')); });
       chip('Volver a los temas', function(){ ultima = null; pintarChips(); });
     }
+    /* ===== Propiedades de todo el equipo: Nina las lee y recomienda algo parecido (mismo origen de datos que el portal) ===== */
+    var Equipo = (function(){
+      var BASE = 'https://romancifrepropiedades-sketch.github.io/';
+      var PORTAL = 'https://romancifre.com.ar/propiedades/';
+      var ASES = [
+        {id:'magali', nombre:'Magali', wa:'5491140827284', json:BASE + 'magali-romancifre/propiedades.json', pagina:'https://romancifre.com.ar/magali/'},
+        {id:'yesica', nombre:'Yesica', wa:'5491121641641', json:BASE + 'yesica-romancifre/propiedades.json', pagina:'https://romancifre.com.ar/yesica/'},
+        {id:'ariel', nombre:'Ariel', wa:'5491162508286', json:BASE + 'propiedades-romancifre/data/ariel.json', pagina:'https://romancifre.com.ar/ariel/'},
+        {id:'milagros', nombre:'Milagros', wa:'5491121641671', json:BASE + 'propiedades-romancifre/milagros/propiedades.json', pagina:'https://romancifre.com.ar/milagros/'}
+      ];
+      var ZONAS = {belgrano:'n', colegiales:'n', nunez:'n', palermo:'n', saavedra:'n', 'villa urquiza':'n', 'villa crespo':'n', recoleta:'n', retiro:'c', monserrat:'c', 'san nicolas':'c', microcentro:'c', centro:'c', 'puerto madero':'c', 'san telmo':'c', 'parque patricios':'s', flores:'o', caballito:'o', 'la plata':'lp', 'san isidro':'zn', 'san martin':'zn', escobar:'zn', tigre:'zn', nordelta:'zn', 'vicente lopez':'zn', olivos:'zn'};
+      var GRUPOS = [['Departamento', 'PH', 'Casa'], ['Local', 'Oficina'], ['Galpón', 'Depósito']];
+      var FEATS = {
+        cochera: {txt:'cochera', re:/\b(cochera|cocheras|garage|garaje)\b/}, balcon: {txt:'balcón', re:/\bbalcon\b/}, terraza: {txt:'terraza', re:/\bterraza\b/},
+        patio: {txt:'patio o jardín', re:/\b(patio|jardin)\b/}, ascensor: {txt:'ascensor', re:/\bascensor\b/}, pileta: {txt:'pileta', re:/\b(pileta|piscina)\b/},
+        parrilla: {txt:'parrilla', re:/\b(parrilla|quincho)\b/}, aire: {txt:'aire acondicionado', re:/\b(aire acondicionado|split)\b/}, seguridad: {txt:'seguridad', re:/\b(seguridad|vigilancia)\b/},
+        gimnasio: {txt:'gimnasio', re:/\b(gimnasio|gym)\b/}, sum: {txt:'SUM', re:/\bsum\b/}, lavadero: {txt:'lavadero', re:/\blavadero\b/}
+      };
+      var items = null, cargando = null;
+      function sn(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+      function e(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+      function num(n){ return Number(n).toLocaleString('es-AR'); }
+      function pj(url){ return fetch(url + (url.indexOf('?') < 0 ? '?t=' + Math.floor(Date.now() / 600000) : ''), {cache: 'no-cache'}).then(function(r){ if (!r.ok) throw 0; return r.json(); }); }
+      function normalizar(x, a, enr){
+        var ee = enr[((x.link || '').match(/--(\d+)$/) || [])[1]] || {};
+        if (ee.activo === false) return null;
+        x = Object.assign({}, ee, x);
+        var det = String(x.detalle || '');
+        var dorm = typeof x.dorm === 'number' ? x.dorm : (/monoamb/i.test(det) ? 0 : null);
+        var amb = x.ambientes != null && !isNaN(Number(x.ambientes)) ? Number(x.ambientes) : (dorm !== null ? (dorm === 0 ? 1 : dorm + 1) : null);
+        if (/^(Local|Oficina|Cochera|Terreno|Galpón|Depósito|Edificio)$/.test(x.tipo || '')) { amb = null; dorm = null; }
+        var car = (x.caracteristicas || []).map(sn);
+        var coch = typeof x.cocheras === 'number' ? x.cocheras : (x.cochera && !/^no\b/i.test(String(x.cochera)) ? 1 : 0);
+        return {op: x.operacion || 'alquiler', tipo: x.tipo || 'Propiedad', dir: x.dir_oculta ? '' : (x.direccion || ''), barrio: x.barrio || '', precio: x.precio || 0,
+          moneda: x.moneda || (x.operacion === 'venta' ? 'USD' : 'ARS'), amb: amb, dorm: dorm, link: x.link || '', car: car, coch: coch,
+          txt: sn([x.descripcion, x.titulo, det, x.balcon, x.ascensor, x.aire, x.patio].join(' ')), a: a};
+      }
+      function cargar(){
+        if (items) return Promise.resolve(items);
+        if (cargando) return cargando;
+        cargando = pj(BASE + 'propiedades-romancifre/adinco.json').catch(function(){ return {}; }).then(function(j){
+          var enr = (j && j.avisos) || {};
+          return Promise.all(ASES.map(function(a){
+            return pj(a.json).then(function(l){ return l.map(function(x){ return normalizar(x, a, enr); }).filter(Boolean); }).catch(function(){ return []; });
+          }));
+        }).then(function(ls){ items = [].concat.apply([], ls); return items; });
+        return cargando;
+      }
+      function zona(b){ b = sn(b); for (var k in ZONAS) if (b.indexOf(k) > -1) return ZONAS[k]; return null; }
+      function mismoBarrio(a, b){ a = sn(a); b = sn(b); return !!a && !!b && (a === b || a.indexOf(b) > -1 || b.indexOf(a) > -1); }
+      function compat(a, b){ if (a === b) return 2; for (var i = 0; i < GRUPOS.length; i++) if (GRUPOS[i].indexOf(a) > -1 && GRUPOS[i].indexOf(b) > -1) return 1; return 0; }
+      function tiene(x, f){
+        if (f === 'cochera') return x.tipo === 'Cochera' || x.coch > 0 || x.car.indexOf('cochera') > -1 || FEATS.cochera.re.test(x.txt) ? true : null;
+        if (x.car.indexOf(f) > -1 || FEATS[f].re.test(x.txt)) return true;
+        return null;   // no figura: a confirmar con el asesor
+      }
+      // Entiende "busco un 2 ambientes en Belgrano con cochera hasta 120 mil dólares"
+      function parsear(texto, hayTema){
+        var tx = ' ' + sn(texto) + ' ', cr = {feats: [], ases: []}, m;
+        if (/\b(vender|vendo|vendemos|tasar|tasarme|tasacion|alquilar mi|poner en alquiler|dar en alquiler|publicar mi)\b/.test(tx)) return null;   // un propietario, no una búsqueda
+        if (/\b(alquilar|alquilo|alquiler|alquileres|alquilan|rentar)\b/.test(tx)) cr.op = 'alquiler';
+        else if (/\b(comprar|compro|comprarme|compra|venta|inversion|invertir)\b/.test(tx)) cr.op = 'venta';
+        if (/\b(monoambiente|monoambientes)\b/.test(tx)) { cr.amb = 1; cr.tipo = 'Departamento'; }
+        if (!cr.tipo) {
+          if (/\b(departamento|departamentos|depto|deptos|dpto|dptos|depa|depas)\b/.test(tx)) cr.tipo = 'Departamento';
+          else if (/\b(casa|casas|chalet)\b/.test(tx)) cr.tipo = 'Casa';
+          else if (/\bph\b/.test(tx)) cr.tipo = 'PH';
+          else if (/\b(local|locales)\b/.test(tx)) cr.tipo = 'Local';
+          else if (/\b(oficina|oficinas|consultorio|consultorios)\b/.test(tx)) cr.tipo = 'Oficina';
+          else if (/\b(terreno|terrenos|lote|lotes)\b/.test(tx)) cr.tipo = 'Terreno';
+          else if (/\b(cochera|cocheras|garage|garaje)\b/.test(tx) && !cr.amb && !/\b(\d|un|uno|dos|tres|cuatro) (dorm|dormitorio|dormitorios|ambiente|ambientes|amb)\b/.test(tx) && !/\b(con|y|incluya|incluye|que tenga) (una |1 )?(cochera|garage|garaje)\b/.test(tx)) cr.tipo = 'Cochera';
+          else if (/\b(galpon|galpones|deposito|depositos)\b/.test(tx)) cr.tipo = 'Galpón';
+          else if (/\b(edificio|edificios)\b/.test(tx)) cr.tipo = 'Edificio';
+        }
+        var NU = {un:1, uno:1, dos:2, tres:3, cuatro:4, cinco:5};
+        if ((m = /\b(\d|un|uno|dos|tres|cuatro|cinco) (ambiente|ambientes|amb)\b/.exec(tx))) cr.amb = /^\d$/.test(m[1]) ? +m[1] : NU[m[1]];
+        if ((m = /\b(\d|un|uno|dos|tres|cuatro) (dorm|dormitorio|dormitorios|habitacion|habitaciones|cuarto|cuartos)\b/.exec(tx))) cr.dorm = /^\d$/.test(m[1]) ? +m[1] : NU[m[1]];
+        if ((m = /\b(hasta|menos de|maximo|max|presupuesto de|presupuesto|no mas de)\s*(?:de\s*)?(?:usd|u s|us|u d|dolares)?\s*\$?\s*([\d. ]+?)\s*(mil|k|millon|millones)?\b/.exec(tx)) && /\d/.test(m[2])) {
+          var n = +m[2].replace(/[. ]/g, ''); if (m[3] === 'mil' || m[3] === 'k') n *= 1000; else if (m[3]) n *= 1000000; else if (n < 10000) n *= 1000;
+          if (n >= 1000) { cr.max = n; cr.usd = /\b(dolar|dolares|usd|u s|us|u d|d)\b/.test(tx) || (cr.op === 'venta' && n < 1500000) || (!cr.op && n < 1000000 && /\b(comprar|compro|venta)\b/.test(tx)); }
+        }
+        if ((cr.amb || cr.dorm) && !cr.tipo) cr.tipo = 'Departamento';   // ambientes o dormitorios: vivienda (casa y PH se ofrecen como parecidos)
+        // Barrio: los que hay en cartera y los de alrededor
+        var barrios = {}; (items || []).forEach(function(x){ if (x.barrio) barrios[sn(x.barrio)] = x.barrio; });
+        var BONITO = {nunez:'Núñez'};
+        Object.keys(ZONAS).forEach(function(k){ if (!barrios[k]) barrios[k] = BONITO[k] || k.replace(/(^| )(\w)/g, function(_, a, b){ return a + b.toUpperCase(); }); });
+        var mejor = null;
+        Object.keys(barrios).forEach(function(k){
+          var partes = k.split(' / ').join(' ').split(' '), hit = tx.indexOf(' ' + k + ' ') > -1 || (k.indexOf('centro') > -1 && /\b(microcentro|centro)\b/.test(tx));
+          if (hit && (!mejor || k.length > mejor.length)) mejor = k;
+        });
+        if (mejor) cr.barrio = barrios[mejor];
+        Object.keys(FEATS).forEach(function(f){ if (FEATS[f].re.test(tx) && !(f === 'cochera' && cr.tipo === 'Cochera')) cr.feats.push(f); });
+        ASES.forEach(function(a){ if (tx.indexOf(' ' + sn(a.nombre) + ' ') > -1) cr.ases.push(a.id); });
+        var verbo = /\b(busco|buscando|busca|buscamos|necesito|necesitamos|quiero|queria|quisiera|quisieramos|tienen|tenes|tenemos|hay|alguno|alguna|algun|disponible|disponibles|recomiendan|recomendas|ofrecen|interesa)\b/.test(tx);
+        cr.verbo = verbo;
+        var algo = cr.tipo || cr.amb || cr.dorm || cr.max;
+        cr.fuerte = !!((algo && (verbo || cr.amb || cr.dorm || cr.max || !hayTema)) || ((cr.barrio || cr.feats.length) && verbo && !hayTema) ||
+          (cr.ases.length && /\b(propiedad|propiedades|tiene|tienen|disponible|disponibles|cartera|lista|ofrece|ofrecen)\b/.test(tx)));
+        return cr.fuerte ? cr : null;
+      }
+      function describir(cr){
+        var d = [];
+        if (cr.tipo) d.push((cr.tipo === 'Terreno' ? 'lote o terreno' : cr.tipo === 'Galpón' ? 'galpón' : cr.tipo.toLowerCase()) + (cr.op === 'alquiler' ? ' en alquiler' : cr.op === 'venta' ? ' en venta' : ''));
+        else if (cr.op) d.push(cr.op === 'alquiler' ? 'alquiler' : 'compra');
+        if (cr.amb) d.push(cr.amb === 1 ? 'monoambiente' : cr.amb + ' ambientes');
+        if (cr.dorm) d.push(cr.dorm + (cr.dorm === 1 ? ' dormitorio' : ' dormitorios'));
+        if (cr.barrio) d.push('en ' + cr.barrio);
+        cr.feats.forEach(function(f){ d.push('con ' + FEATS[f].txt); });
+        if (cr.max) d.push('hasta ' + (cr.usd ? 'U$D ' : '$ ') + num(cr.max) + (cr.usd || cr.op !== 'alquiler' ? '' : ' por mes'));
+        return d.join(', ');
+      }
+      // Devuelve la puntuación de parecido y si cumple todo lo pedido
+      function evaluar(x, cr){
+        var p = 0, exacto = true;
+        if (cr.ases.length && cr.ases.indexOf(x.a.id) < 0) return null;
+        if (cr.op && x.op !== cr.op) return null;
+        if (cr.tipo) { var c = compat(cr.tipo, x.tipo); if (!c) return null; p += c === 2 ? 3 : 1.5; if (c < 2) exacto = false; }
+        if (cr.barrio) { if (mismoBarrio(x.barrio, cr.barrio)) p += 2; else { exacto = false; var z1 = zona(x.barrio), z2 = zona(cr.barrio); if (z1 && z1 === z2) p += 1; } }
+        if (cr.amb) { if (x.amb) { var da = Math.abs(x.amb - cr.amb); if (da === 0) p += 2; else { exacto = false; if (da === 1) p += 1; } } else exacto = false; }
+        if (cr.dorm) { if (x.dorm !== null && x.dorm !== undefined) { var dd = Math.abs(x.dorm - cr.dorm); if (dd === 0) p += 2; else { exacto = false; if (dd === 1) p += 1; } } else exacto = false; }
+        if (cr.max && x.precio) {
+          if ((x.moneda === 'USD') === !!cr.usd) { if (x.precio <= cr.max) p += 1.5; else { exacto = false; if (x.precio <= cr.max * 1.25) p += 0.75; } }
+        }
+        cr.feats.forEach(function(f){ var t = tiene(x, f); if (t) p += 1; else { exacto = false; if (t === null) p += 0.3; } });
+        return {p: p, exacto: exacto};
+      }
+      function buscar(lista, cr){
+        var ex = [], sim = [];
+        var vistos = {};
+        lista.forEach(function(x){ var k = [x.a.id, x.tipo, x.dir, x.barrio, x.precio, x.op].join('|'); if (vistos[k]) return; vistos[k] = 1; var r = evaluar(x, cr); if (!r) return; (r.exacto ? ex : sim).push({x: x, p: r.p}); });
+        var mas = function(a, b){ return b.p - a.p; };
+        ex.sort(mas); sim.sort(mas);
+        var cerca = sim.filter(function(o){ return o.p >= 2; });
+        if (cr.barrio) { var zc = cerca.filter(function(o){ return mismoBarrio(o.x.barrio, cr.barrio) || (zona(o.x.barrio) && zona(o.x.barrio) === zona(cr.barrio)); }); if (zc.length) cerca = zc; }   // si hay algo en la misma zona, no mostrar lo lejano
+        return {exactos: ex.map(function(o){ return o.x; }), similares: cerca.map(function(o){ return o.x; })};
+      }
+      function precioTxt(x){
+        if (!x.precio) return 'Consultar precio';
+        return (x.moneda === 'USD' ? 'U$D ' : '$ ') + num(x.precio) + (x.op === 'alquiler' ? ' por mes' : '');
+      }
+      function linea(x){
+        var t = [x.tipo, x.dir || x.barrio].filter(Boolean).join(' · ') + (x.dir && x.barrio ? ' (' + x.barrio + ')' : '');
+        var d = [x.op === 'alquiler' ? 'En alquiler' : 'En venta', x.amb ? (x.amb === 1 ? 'Monoambiente' : x.amb + ' ambientes') : '', precioTxt(x)].filter(Boolean).join(' · ');
+        return '<strong>' + e(t) + '</strong><br>' + e(d) + '<br>Lo atiende ' + e(x.a.nombre) + (x.link ? ' · <a href="' + e(x.link) + '" target="_blank" rel="noopener">Ver aviso</a>' : '');
+      }
+      function waAses(a, texto){ return 'https://wa.me/' + a.wa + '?text=' + encodeURIComponent(texto); }
+      function portal(cr){
+        var p = []; if (cr.op) p.push('op=' + cr.op); if (cr.tipo) p.push('tipos=' + encodeURIComponent(cr.tipo)); if (cr.barrio) p.push('barrios=' + encodeURIComponent(cr.barrio));
+        if (cr.ases.length === 1) p.push('ases=' + cr.ases[0]);
+        return PORTAL + (p.length ? '?' + p.join('&') : '');
+      }
+      function botonesAses(lista, desc){
+        var vistos = {}, b = [];
+        lista.forEach(function(x){
+          if (vistos[x.a.id]) return; vistos[x.a.id] = 1;
+          var cuales = lista.filter(function(y){ return y.a === x.a; }).map(function(y){ return y.tipo.toLowerCase() + (y.barrio ? ' en ' + y.barrio : ''); }).slice(0, 2).join(' y ');
+          b.push({a: ['Hablar con ' + x.a.nombre + ' por WhatsApp', waAses(x.a, 'Hola ' + x.a.nombre + ', estoy buscando ' + (desc || 'una propiedad') + ' y vi en la web ' + cuales + '. ¿Me podés ayudar?')]});
+        });
+        return b;
+      }
+      // host: {bloques, agregar, extra: [bloques finales opcionales]}
+      function responder(cr, host){
+        return cargar().then(function(lista){
+          var desc = describir(cr), r = buscar(lista, cr), bl = [];
+          var soloAses = cr.ases.length && !cr.tipo && !cr.barrio && !cr.amb && !cr.dorm && !cr.max && !cr.feats.length && !cr.op;
+          if (!lista.length) { bl.push({p: 'Ahora no puedo ver las propiedades del equipo. Mirá todas en el <a href="' + PORTAL + '" target="_blank" rel="noopener">portal de propiedades</a> o escribinos y te asesoramos.'}); }
+          else if (soloAses) {
+            var propias = r.exactos.concat(r.similares);
+            if (!propias.length) bl.push({p: 'Hoy ' + e(ASES.filter(function(a){ return a.id === cr.ases[0]; })[0].nombre) + ' no tiene propiedades publicadas en la web. Escribile y te cuenta qué le va a entrar.'}, {a: ['Escribirle por WhatsApp', waAses(ASES.filter(function(a){ return a.id === cr.ases[0]; })[0], 'Hola, quería consultarte por propiedades disponibles.')]});
+            else { bl.push({p: 'Estas son las propiedades de ' + e(propias[0].a.nombre) + ' publicadas hoy' + (propias.length > 6 ? ' (te muestro 6 de ' + propias.length + ')' : '') + ':'}, {ul: propias.slice(0, 6).map(linea)}, {a: ['Ver todas en el portal', portal(cr)]}); bl = bl.concat(botonesAses(propias.slice(0, 1), '')); }
+          }
+          else if (r.exactos.length) {
+            var ex = r.exactos.slice(0, 4);
+            bl.push({p: 'Con lo que buscás (' + e(desc) + ') tenemos ' + (r.exactos.length === 1 ? '1 opción' : r.exactos.length + ' opciones') + (r.exactos.length > 4 ? ' (te muestro 4)' : '') + ':'}, {ul: ex.map(linea)});
+            var sinDato = cr.feats.some(function(f){ return ex.some(function(x){ return tiene(x, f) === null; }); });
+            if (sinDato) bl.push({p: 'De alguna todavía no tengo cargado todo lo que pedís: el asesor te lo confirma.'});
+            bl.push({p: 'Para verla o coordinar una visita, hablá con ' + (function(){ var n = []; ex.forEach(function(x){ if (n.indexOf(x.a.nombre) < 0) n.push(x.a.nombre); }); return n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' o ' + n[n.length - 1] + ' (según la propiedad)'; })() + ':'});
+            bl = bl.concat(botonesAses(ex, desc));
+            if (r.exactos.length > 4) bl.push({a: ['Ver todas en el portal', portal(cr)]});
+          } else if (r.similares.length) {
+            var sm = r.similares.slice(0, 3);
+            bl.push({p: 'Exactamente eso (' + e(desc) + ') no tenemos hoy, pero te puede interesar' + (sm.length === 1 ? ' esta opción parecida' : ' alguna de estas, que se parecen') + ':'}, {ul: sm.map(linea)});
+            bl.push({p: 'Para verla o coordinar una visita, hablá con ' + (function(){ var n = []; sm.forEach(function(x){ if (n.indexOf(x.a.nombre) < 0) n.push(x.a.nombre); }); return n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' o ' + n[n.length - 1] + ' (según la propiedad)'; })() + '. También le podés dejar tu búsqueda para que te avise cuando entre algo igual:'});
+            bl = bl.concat(botonesAses(sm, desc));
+          } else {
+            var quien = cr.op === 'alquiler' ? ['magali', 'milagros'] : cr.op === 'venta' ? ['yesica', 'ariel'] : ['ariel'];
+            var aq = ASES.filter(function(a){ return quien.indexOf(a.id) > -1; });
+            bl.push({p: 'Hoy no tenemos una propiedad que se parezca a lo que buscás (' + e(desc) + '). Mirá lo que hay en el <a href="' + portal({op: cr.op, ases: []}) + '" target="_blank" rel="noopener">portal de propiedades</a>, o dejale tu búsqueda a ' + aq.map(function(a){ return e(a.nombre); }).join(' o ') + ' y te avisa cuando entre algo así:'});
+            aq.forEach(function(a){ bl.push({a: ['Dejarle mi búsqueda a ' + a.nombre, waAses(a, 'Hola ' + a.nombre + ', estoy buscando ' + desc + '. ¿Me avisás si te entra algo así?')]}); });
+          }
+          (host.extra || []).forEach(function(b){ bl.push(b); });
+          host.agregar('bot', host.bloques(bl));
+        });
+      }
+      function plural(k, n){
+        k = k.toLowerCase(); if (n === 1) return k;
+        var i = k.indexOf(' '), t = i < 0 ? k : k.slice(0, i), r = i < 0 ? '' : k.slice(i);
+        t = t === 'galpón' ? 'galpones' : t === 'local' ? 'locales' : t + 's'; return t + r;
+      }
+      // Resumen para "¿qué propiedades tienen?": cantidad por asesor y por tipo
+      function resumen(host){
+        return cargar().then(function(lista){
+          if (!lista.length) return false;
+          var bl = [{p: 'Hoy el equipo tiene ' + lista.length + ' propiedades publicadas:'}], ul = [];
+          ASES.forEach(function(a){
+            var l = lista.filter(function(x){ return x.a === a; }); if (!l.length) return;
+            var t = {}; l.forEach(function(x){ var k = x.tipo + (x.op === 'alquiler' ? ' en alquiler' : ' en venta'); t[k] = (t[k] || 0) + 1; });
+            ul.push('<strong>' + e(a.nombre) + '</strong> (' + l.length + '): ' + Object.keys(t).map(function(k){ return t[k] + ' ' + e(plural(k, t[k])); }).join(', ') + ' · <a href="' + PORTAL + '?ases=' + a.id + '" target="_blank" rel="noopener">Ver</a>');
+          });
+          bl.push({ul: ul}, {p: 'Contame qué buscás (tipo, zona, ambientes, presupuesto) y te recomiendo la que mejor te quede y con quién hablar.'});
+          host.agregar('bot', host.bloques(bl));
+          return true;
+        });
+      }
+      return {cargar: cargar, parsear: parsear, responder: responder, resumen: resumen, buscar: buscar};
+    })();
+
+    function hostEquipo(){ return {bloques: bloques, agregar: agregar, extra: [{bt: [['Que me contacte Yesica', pedirContacto]]}]}; }
     function procesar(texto, forzado, directo){
       if (!forzado && !directo && esInsulto(texto)) return respuestaInsulto();
       if (directo && directo.prop) return respProp(directo.prop, directo.attr, texto);
@@ -2722,6 +2941,11 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
         // Un propietario que quiere vender, tasar o poner su propiedad en alquiler no busca propiedades: va directo al tema.
         if (tm && /\b(vender|vendo|vendemos|tasar|tasarme|tasacion|tasaciones|alquilar mi|poner en alquiler|dar en alquiler|publicar mi)\b/.test(tx) && ['tasacion', 'servicios', 'vender'].indexOf(tm.id) > -1) return responderConTema(tm);
         if (tm && /\b(local|locales)\b/.test(tx) && !/\b(sucursal|sucursales)\b/.test(tx) && ['requisitos','costos','contrato','ingresos'].indexOf(tm.id) > -1) tm = tema('local');   // pide condiciones de un local
+        // Búsqueda en todo el equipo: si lo pedido no está entre las propiedades de Yesica (otro tipo, zona o asesora), Nina recomienda algo parecido y con quién hablar
+        var ce = (!deUna && !(det && det.uno)) ? Equipo.parsear(texto, !!tm && tm.id !== 'propiedades' && tm.id !== 'derivar') : null;
+        if (ce && ce.ases.join() !== 'yesica' && !(ultima && !ce.tipo && !ce.barrio && !ce.amb && !ce.dorm && !ce.max && !ce.ases.length) && !(cr && lista.some(function(x){ return coincide(x, cr); }))) {
+          ultima = null; pintarChips(); return Equipo.responder(ce, hostEquipo());
+        }
         var hayLocal = lista.some(function(x){ return x.tipo === 'Local'; });
         if (tm && tm.id === 'vender') cr = null;   // "quiero vender mi departamento" no es una búsqueda
         if (cr && !deUna && !(det && det.uno)) { respBusqueda(lista, cr, texto); if (tm && (tm.id === 'local' || tm.id === 'comprar')) return responderConTema(tm); return; }
