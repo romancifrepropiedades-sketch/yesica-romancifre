@@ -12,7 +12,7 @@
    5. Si hay una casilla configurada (MAIL), manda además una copia por correo.
    6. Al volver a abrir cualquier página, reenvía lo que haya quedado. El sistema no duplica: reconoce el «envio». */
 (function () {
-  var SISTEMA = 'https://gestion.romancifre.com.ar/api/publico', MAIL = '', CLAVE = 'rcp_cola', BD = 'rcp_respaldo', real = window.fetch.bind(window);
+  var SISTEMA = 'https://roman-cifre-admin.pages.dev/api/publico', MAIL = '', CLAVE = 'rcp_cola', BD = 'rcp_respaldo', real = window.fetch.bind(window);
   var TIEMPOS = [6000, 5000, 4000], PAUSAS = [1000, 2500], VENCE = 7 * 86400000, enCurso = {};
 
   /* ----- Cola en el navegador ----- */
@@ -1437,10 +1437,10 @@ button.fab{border:0; font:inherit; font-weight:700; cursor:pointer}
   // Dirección de la aplicación web de Google Apps Script (agenda de visitas + recepción de pedidos).
   // Si está vacía, los pedidos van por FormSubmit y no se lee ningún calendario.
   // Dirección del script de Google que lee la agenda (franjas ocupadas del calendario). Solo Magali la usa hoy.
-  var AGENDA_URL = 'https://gestion.romancifre.com.ar/api/publico';
+  var AGENDA_URL = 'https://roman-cifre-admin.pages.dev/api/publico';
   // Id del asesor: el panel de pedidos usa este dato para asignar el pedido y mandarle el mail.
   var ASESOR_ID = 'yesica';
-  var SCRIPT_URL = 'https://gestion.romancifre.com.ar/api/publico';
+  var SCRIPT_URL = 'https://roman-cifre-admin.pages.dev/api/publico';
   // FormSubmit no respondió en las pruebas: queda apagado. Los pedidos van por WhatsApp hasta conectar el script de Google.
   var USAR_FORMSUBMIT = false;
   // Para el chat de Nina: manda un contacto al script de Google (mail + hoja). Sin script publicado avisa con sinServicio.
